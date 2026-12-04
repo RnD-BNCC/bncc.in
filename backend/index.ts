@@ -8,7 +8,6 @@ import { connectDB } from './config/connection'
 import './config/passport'
 
 import authRoutes from './routes/auth/auth'
-import passwordRoutes from './routes/auth/password'
 import linkRoutes from './routes/main/link'
 import qrRoutes from './routes/main/qr'
 import redirectRoutes from './routes/main/redirect'
@@ -54,7 +53,6 @@ app.get('/health', (req, res) => {
 })
 
 app.use(authRoutes)
-app.use(passwordRoutes)
 app.use('/api/links', linkRoutes)
 app.use('/api/qrs', qrRoutes)
 app.use('/api/redirect', redirectRoutes)

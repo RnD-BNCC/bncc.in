@@ -75,7 +75,7 @@ export const auth = {
 export const password = {
     forgot: async (email: string) => {
         try {
-            const res = await fetch(`${API_URL}/forgot-password`, {
+            const res = await fetch(`${API_URL}/auth/forgot-password`, {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
@@ -100,7 +100,7 @@ export const password = {
 
     reset: async (token: string, password: string) => {
         try {
-            const res = await fetch(`${API_URL}/reset-password`, {
+            const res = await fetch(`${API_URL}/auth/reset-password`, {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
