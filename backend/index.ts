@@ -12,6 +12,7 @@ import linkRoutes from './routes/main/link'
 import qrRoutes from './routes/main/qr'
 import redirectRoutes from './routes/main/redirect'
 import analyticsRoutes from './routes/main/analytics'
+import { setupSwaggerDocs } from './docs/swagger'
 
 const app = express()
 const PORT = process.env.PORT || 5000
@@ -58,4 +59,13 @@ app.use('/api/qrs', qrRoutes)
 app.use('/api/redirect', redirectRoutes)
 app.use('/api/analytics', analyticsRoutes)
 
-app.listen(PORT, () => console.log(`server dah jalan - http://localhost:${PORT}`))
+if (process.env.NODE_ENV !== 'production') {
+  setupSwaggerDocs(app)
+}
+
+app.listen(PORT, () => {
+  console.log(`server dah jalan - http://localhost:${PORT}`)
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`Swagger OAS (dev only) - http://localhost:${PORT}/api-docs`)
+  }
+})
