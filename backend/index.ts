@@ -64,7 +64,7 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 app.listen(PORT, () => {
-  console.log(`server dah jalan - http://localhost:${PORT}`)
+  console.log(`Server is running at http://localhost:${PORT}`)
   if (process.env.NODE_ENV !== 'production') {
     console.log(`API docs can be accessed at http://localhost:${PORT}/api-docs`)
   }
