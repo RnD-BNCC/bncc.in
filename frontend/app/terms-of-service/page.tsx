@@ -342,8 +342,8 @@ export default function TermsOfService() {
                                 </p>
                                 <div className="space-y-2 text-[#64748B]">
                                     <p><strong>Email:</strong> <Link href="mailto:rnd@bncc.net" className="text-[#0054A5] hover:underline">rnd@bncc.net</Link></p>
-                                    <p><strong>Website:</strong> <Link href="https://www.bncc.net" target="_blank" rel="noopener noreferrer" className="text-[#0054A5] hover:underline">www.bncc.net</Link></p>
-                                    <p><strong>Address:</strong> Jalan Rawa Belong No.51A, Kec. Palmerah, Kota Jakarta Barat, Indonesia</p>
+                                    <p><strong>Website:</strong> <Link href="https://bncc.net" target="_blank" rel="noopener noreferrer" className="text-[#0054A5] hover:underline">bncc.net</Link></p>
+                                    <p><strong>Address:</strong> No.117, RT.6/RW.9, Kebon Jeruk, Kebonjeruk, West Jakarta City, Jakarta 11530</p>
                                 </div>
                             </>
                         }

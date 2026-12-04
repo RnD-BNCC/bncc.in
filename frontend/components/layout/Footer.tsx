@@ -61,10 +61,10 @@ export default function Footer() {
                             <div className='flex items-start gap-3'>
                                 <MapPin className='mt-1 w-5 flex-shrink-0' />
                                 <Link
-                                    href="https://maps.app.goo.gl/NBkrqkRB4n34YSzt5"
+                                    href="https://www.google.com/maps/search/?api=1&query=No.117%2C+RT.6%2FRW.9%2C+Kebon+Jeruk%2C+Kebonjeruk%2C+West+Jakarta+City%2C+Jakarta+11530"
                                     target="_blank"
                                     rel="noopener noreferrer">
-                                    <h2 className='font-medium text-sm hover:underline'>Jalan Rawa Belong No.51A,<br />Kec. Palmerah, Kota Jakarta Barat.</h2>
+                                    <h2 className='font-medium text-sm hover:underline'>No.117, RT.6/RW.9, Kebon Jeruk,<br />Kebonjeruk, West Jakarta City, Jakarta 11530</h2>
                                 </Link>
                             </div>
                             <div className='flex items-start gap-3'>
@@ -86,10 +86,10 @@ export default function Footer() {
                             <div className='flex items-start gap-3'>
                                 <Globe className='w-5 flex-shrink-0' />
                                 <Link
-                                    href="https://www.bncc.net"
+                                    href="https://bncc.net"
                                     target="_blank"
                                     rel="noopener noreferrer">
-                                    <h2 className='font-medium text-sm hover:underline'>www.bncc.net</h2>
+                                    <h2 className='font-medium text-sm hover:underline'>bncc.net</h2>
                                 </Link>
                             </div>
                         </div>

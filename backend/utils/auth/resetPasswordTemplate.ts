@@ -80,7 +80,7 @@ export const resetPasswordTemplate = (
             <a href="mailto:rnd@bncc.net" style="display:inline-block;margin:0 8px;color:#0054A5;font-size:12px;text-decoration:none;padding:8px 16px;background:rgba(255,255,255,0.15);border-radius:8px;border:1px solid #D3D3D3;font-weight:600;">
               📧 Email Support
             </a>
-            <a href="https://www.bncc.net" style="display:inline-block;margin:0 8px;color:#0054A5;font-size:12px;text-decoration:none;padding:8px 16px;background:rgba(255,255,255,0.15);border-radius:8px;border:1px solid #D3D3D3;font-weight:600;">
+            <a href="https://bncc.net" style="display:inline-block;margin:0 8px;color:#0054A5;font-size:12px;text-decoration:none;padding:8px 16px;background:rgba(255,255,255,0.15);border-radius:8px;border:1px solid #D3D3D3;font-weight:600;">
               🌐 Visit Website
             </a>
           </div>
