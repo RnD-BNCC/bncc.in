@@ -8,11 +8,11 @@ import { connectDB } from './config/connection'
 import './config/passport'
 
 import authRoutes from './routes/auth/auth'
-import passwordRoutes from './routes/auth/password'
 import linkRoutes from './routes/main/link'
 import qrRoutes from './routes/main/qr'
 import redirectRoutes from './routes/main/redirect'
 import analyticsRoutes from './routes/main/analytics'
+import { setupSwaggerDocs } from './docs/swagger'
 
 const app = express()
 const PORT = process.env.PORT || 5000
@@ -54,10 +54,18 @@ app.get('/health', (req, res) => {
 })
 
 app.use(authRoutes)
-app.use(passwordRoutes)
 app.use('/api/links', linkRoutes)
 app.use('/api/qrs', qrRoutes)
 app.use('/api/redirect', redirectRoutes)
 app.use('/api/analytics', analyticsRoutes)
 
-app.listen(PORT, () => console.log(`server dah jalan - http://localhost:${PORT}`))
+if (process.env.NODE_ENV !== 'production') {
+  setupSwaggerDocs(app)
+}
+
+app.listen(PORT, () => {
+  console.log(`Server is running at http://localhost:${PORT}`)
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`API docs can be accessed at http://localhost:${PORT}/api-docs`)
+  }
+})
