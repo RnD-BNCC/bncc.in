@@ -66,6 +66,6 @@ if (process.env.NODE_ENV !== 'production') {
 app.listen(PORT, () => {
   console.log(`server dah jalan - http://localhost:${PORT}`)
   if (process.env.NODE_ENV !== 'production') {
-    console.log(`Swagger OAS (dev only) - http://localhost:${PORT}/api-docs`)
+    console.log(`API docs can be accessed at http://localhost:${PORT}/api-docs`)
   }
 })
