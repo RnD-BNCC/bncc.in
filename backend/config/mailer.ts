@@ -6,41 +6,19 @@ const getOptionalEnv = (key: string, fallback = ''): string => {
 }
 
 // Primary BLAST_EMAIL_* matches BRAC/auth-service; SMTP_* and MAIL_* act as aliases.
-export const SMTP_HOST =
-    getOptionalEnv('BLAST_EMAIL_HOST') ||
-    getOptionalEnv('SMTP_HOST') ||
-    getOptionalEnv('MAIL_HOST', 'smtp.gmail.com')
-
-export const SMTP_PORT = Number(
-    getOptionalEnv('BLAST_EMAIL_PORT') ||
-    getOptionalEnv('SMTP_PORT') ||
-    getOptionalEnv('MAIL_PORT', '587')
-)
-
-export const SMTP_USER =
-    getOptionalEnv('BLAST_EMAIL_USER') ||
-    getOptionalEnv('SMTP_USER') ||
-    getOptionalEnv('MAIL_USER')
-
-export const SMTP_PASS =
-    getOptionalEnv('BLAST_EMAIL_PASS') ||
-    getOptionalEnv('SMTP_PASS') ||
-    getOptionalEnv('MAIL_PASS')
-
-export const MAIL_FROM =
-    getOptionalEnv('MAIL_FROM') ||
-    getOptionalEnv('BLAST_EMAIL_USER') ||
-    getOptionalEnv('SMTP_USER')
-
-export interface MailTransporter {
-    sendMail(mailOptions: {
-        from: string
-        to: string
-        subject: string
-        html: string
-    }): Promise<{ messageId: string }>
-    verify(): Promise<true>
+const resolveMailEnv = (suffix: 'HOST' | 'PORT' | 'USER' | 'PASS', fallback = ''): string => {
+    return (
+        getOptionalEnv(`BLAST_EMAIL_${suffix}`) ||
+        getOptionalEnv(`SMTP_${suffix}`) ||
+        getOptionalEnv(`MAIL_${suffix}`, fallback)
+    )
 }
+
+export const SMTP_HOST = resolveMailEnv('HOST', 'smtp.gmail.com')
+export const SMTP_PORT = Number(resolveMailEnv('PORT', '587'))
+export const SMTP_USER = resolveMailEnv('USER')
+export const SMTP_PASS = resolveMailEnv('PASS')
+export const MAIL_FROM = getOptionalEnv('MAIL_FROM') || SMTP_USER
 
 const transporter = nodemailer.createTransport({
     host: SMTP_HOST,
