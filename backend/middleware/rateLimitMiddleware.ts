@@ -1,6 +1,5 @@
 import { Request } from 'express'
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit'
-import { getClientIP } from '../utils/main/rateLimitHelpers'
 
 const WINDOW_15_MINUTES_MS = 15 * 60 * 1000
 
@@ -10,8 +9,9 @@ const createAuthRateLimiter = (limit: number, message: string) =>
         limit,
         standardHeaders: 'draft-8',
         legacyHeaders: false,
+        // Use Express req.ip instead of raw CF-Connecting-IP so unstripped client headers cannot spoof keys.
         keyGenerator: (req: Request) => {
-            const clientIp = getClientIP(req) || '127.0.0.1'
+            const clientIp = req.ip || req.socket.remoteAddress || '127.0.0.1'
             return ipKeyGenerator(clientIp, 64)
         },
         message: { message },

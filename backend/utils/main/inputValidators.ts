@@ -4,7 +4,8 @@ export type ValidationResult<T> =
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const CUSTOM_URL_REGEX = /^[a-zA-Z0-9._~-]+$/
-const BLOCKED_SCHEMES = ['javascript:', 'data:', 'vbscript:', 'file:']
+const CONTROL_OR_SPACE_REGEX = /[\x00-\x20\x7f]/
+const NON_HTTP_SCHEME_REGEX = /^[a-zA-Z][a-zA-Z0-9+.-]*:(?!\/\/|\d)/
 
 export const RESERVED_SLUGS = new Set([
     'login',
@@ -27,9 +28,11 @@ export const validateOriginUrl = (raw: unknown): ValidationResult<string> => {
     }
 
     const trimmed = raw.trim()
-    const lower = trimmed.toLowerCase()
-    if (BLOCKED_SCHEMES.some((scheme) => lower.startsWith(scheme))) {
-        return { valid: false, message: 'Invalid URL scheme' }
+    if (CONTROL_OR_SPACE_REGEX.test(trimmed)) {
+        return { valid: false, message: 'Invalid URL format' }
+    }
+    if (NON_HTTP_SCHEME_REGEX.test(trimmed)) {
+        return { valid: false, message: 'Only http and https URLs are allowed' }
     }
 
     const candidate = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)
@@ -107,4 +110,16 @@ export const validateFullName = (raw: unknown): ValidationResult<string> => {
     }
 
     return { valid: true, data: trimmed }
+}
+
+export const resolveOptionalTitle = async (
+    rawTitle: unknown,
+    userId: number | string | null,
+    generateDefault: () => Promise<string>
+): Promise<string | null> => {
+    if (!userId) return null
+    if (typeof rawTitle === 'string' && rawTitle.trim() !== '') {
+        return rawTitle.trim()
+    }
+    return generateDefault()
 }

@@ -25,11 +25,16 @@ export const getNextUserId = async (): Promise<number> => {
     if (!existingCounter) {
         const lastUser = await User.findOne().sort({ userId: -1 }).select('userId').lean()
         const initialSeq = lastUser?.userId ? Number(lastUser.userId) : 0
-        await Counter.updateOne(
-            { _id: USER_COUNTER_ID },
-            { $setOnInsert: { seq: initialSeq } },
-            { upsert: true }
-        )
+        try {
+            await Counter.updateOne(
+                { _id: USER_COUNTER_ID },
+                { $setOnInsert: { seq: initialSeq } },
+                { upsert: true }
+            )
+        } catch (err: any) {
+            // Concurrent cold-start upserts can race on _id; if E11000 occurs, the winning writer seeded it.
+            if (err?.code !== 11000) throw err
+        }
     }
 
     const updated = await Counter.findOneAndUpdate(

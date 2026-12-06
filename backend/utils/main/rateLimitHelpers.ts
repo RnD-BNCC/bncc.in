@@ -74,17 +74,30 @@ export const isBlocked = async (clientId: string): Promise<BlockStatus> => {
 
 export const incrementAttempts = async (clientId: string): Promise<IncrementResult> => {
     const now = new Date()
-    const record = await RateLimitAttempt.findOneAndUpdate(
-        { clientId },
-        {
-            $inc: { attempts: 1 },
-            $set: {
-                lastAttempt: now,
-                expiresAt: new Date(now.getTime() + ATTEMPT_TTL_MS),
-            },
+    const updateQuery = {
+        $inc: { attempts: 1 },
+        $set: {
+            lastAttempt: now,
+            expiresAt: new Date(now.getTime() + ATTEMPT_TTL_MS),
         },
-        { upsert: true, new: true }
-    )
+    }
+
+    let record
+    try {
+        record = await RateLimitAttempt.findOneAndUpdate({ clientId }, updateQuery, {
+            upsert: true,
+            new: true,
+        })
+    } catch (err: any) {
+        if (err?.code !== 11000) throw err
+        record = await RateLimitAttempt.findOneAndUpdate({ clientId }, updateQuery, {
+            new: true,
+        })
+    }
+
+    if (!record) {
+        throw new Error('Failed to record rate limit attempt')
+    }
 
     if (record.attempts >= MAX_ATTEMPTS) {
         const blockedUntilDate = new Date(now.getTime() + BLOCK_DURATION_MS)
