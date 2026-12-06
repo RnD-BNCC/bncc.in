@@ -4,6 +4,7 @@ import { message } from './messages'
 import { generateResetToken } from '../../utils/auth/generateResetToken'
 import { sendResetPasswordEmail } from '../../utils/auth/sendResetPasswordEmail'
 import { hashPassword } from '../../utils/auth/hashPassword'
+import { findUserByEmail } from '../../utils/auth/userAccount'
 
 const router = express.Router()
 
@@ -16,10 +17,8 @@ router.post('/forgot-password', async (req: Request, res: Response) => {
         return res.status(400).json({ message: message.email_required })
     }
 
-    const normalizedEmail = rawEmail.trim().toLowerCase()
-
     try {
-        const user = await User.findOne({ email: normalizedEmail })
+        const user = await findUserByEmail(rawEmail)
         // Return the same 200 message whether or not the account exists to prevent email enumeration.
         if (!user) return res.json({ message: message.reset_success })
 
