@@ -5,6 +5,7 @@ import session from 'express-session'
 import passport from 'passport'
 
 import { connectDB } from './config/connection'
+import { verifyMailer } from './config/mailer'
 import './config/passport'
 
 import authRoutes from './routes/auth/auth'
@@ -18,6 +19,7 @@ const app = express()
 const PORT = process.env.PORT || 5000
 
 connectDB()
+verifyMailer()
 
 app.use(cors({
   origin: process.env.FRONTEND_URL,
