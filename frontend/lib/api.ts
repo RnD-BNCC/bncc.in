@@ -1,5 +1,12 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://z:5000'
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'http://z:3000'
+const API_URL = (
+    process.env.NEXT_PUBLIC_API_URL ??
+    (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5000')
+).replace(/\/+$/, '')
+
+const SITE_URL = (
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000')
+).replace(/\/+$/, '')
 
 const getToken = () => {
     if (typeof window !== 'undefined') {
@@ -62,14 +69,6 @@ export const auth = {
             if (error instanceof Error) throw error
             throw new Error('Network error. Please check your connection.')
         }
-    },
-
-    logout: async () => {
-        const res = await fetch(`${API_URL}/auth/logout`, {
-            method: 'POST',
-            headers: getAuthHeaders()
-        })
-        return res.json()
     }
 }
 export const password = {
@@ -152,16 +151,6 @@ export const links = {
         const data = await res.json()
         if (!res.ok) throw new Error(data.message || 'Failed to update link')
         return data
-    },
-
-    delete: async (id: string) => {
-        const res = await fetch(`${API_URL}/api/links/${id}`, {
-            method: 'DELETE',
-            headers: getAuthHeaders()
-        })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.message || data.error || 'Failed to delete link')
-        return data
     }
 }
 
@@ -192,16 +181,6 @@ export const qrs = {
         })
         const data = await res.json()
         if (!res.ok) throw new Error(data.message || 'Failed to update QR')
-        return data
-    },
-
-    delete: async (id: string) => {
-        const res = await fetch(`${API_URL}/api/qrs/${id}`, {
-            method: 'DELETE',
-            headers: getAuthHeaders()
-        })
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.message || 'Failed to delete QR')
         return data
     }
 }
@@ -235,7 +214,7 @@ export const analytics = {
 }
 
 export const getLoginRedirectUrl = (token: string) => {
-    return `${SITE_URL}?token=${token}`
+    return SITE_URL ? `${SITE_URL}?token=${token}` : `/?token=${token}`
 }
 
 export { API_URL, SITE_URL }
