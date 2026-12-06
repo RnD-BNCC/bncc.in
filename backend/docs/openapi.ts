@@ -286,12 +286,23 @@ export const openApiSpec: JsonObject = {
                         },
                     },
                     '400': {
-                        description: 'Email is already registered.',
+                        description: 'Invalid registration input or email is already registered.',
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/MessageResponse' },
-                                example: {
-                                    message: 'Hey, this email is already registered. Please try logging in.',
+                                examples: {
+                                    emailTaken: {
+                                        summary: 'Email already registered',
+                                        value: {
+                                            message: 'Hey, this email is already registered. Please try logging in.',
+                                        },
+                                    },
+                                    invalidInput: {
+                                        summary: 'Validation error (invalid email, short password, or empty name)',
+                                        value: {
+                                            message: 'Password must be at least 6 characters',
+                                        },
+                                    },
                                 },
                             },
                         },
@@ -370,11 +381,17 @@ export const openApiSpec: JsonObject = {
                         },
                     },
                     '400': {
-                        description: 'Invalid credentials, account not found, or OAuth-only account.',
+                        description: 'Validation error, invalid credentials, account not found, or OAuth-only account.',
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/MessageResponse' },
                                 examples: {
+                                    validationError: {
+                                        summary: 'Missing or invalid email/password format',
+                                        value: {
+                                            message: 'Invalid email address',
+                                        },
+                                    },
                                     accountNotFound: {
                                         summary: 'Account not found',
                                         value: {
@@ -713,6 +730,12 @@ export const openApiSpec: JsonObject = {
                                             message: 'Oops! The reset link has expired. Please request a new one.',
                                         },
                                     },
+                                    shortPassword: {
+                                        summary: 'Password shorter than 6 characters',
+                                        value: {
+                                            message: 'Password must be at least 6 characters',
+                                        },
+                                    },
                                 },
                             },
                         },
@@ -998,11 +1021,11 @@ export const openApiSpec: JsonObject = {
                         'application/json': {
                             schema: {
                                 type: 'object',
-                                required: ['originalUrl', 'qrColor'],
+                                required: ['originalUrl'],
                                 properties: {
                                     title: { type: 'string', example: 'Event Check-in QR' },
                                     originalUrl: { type: 'string', format: 'uri', example: 'https://bncc.net' },
-                                    qrColor: { type: 'string', example: '#0054A5' },
+                                    qrColor: { type: 'string', default: '#000000', example: '#0054A5' },
                                     showLogo: { type: 'boolean', example: true },
                                 },
                             },
@@ -1049,11 +1072,20 @@ export const openApiSpec: JsonObject = {
                         },
                     },
                     '400': {
-                        description: 'Required `originalUrl` field is missing.',
+                        description: 'Missing or invalid `originalUrl`.',
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/MessageResponse' },
-                                example: { message: 'Original URL is required' },
+                                examples: {
+                                    missingUrl: {
+                                        summary: 'Missing originalUrl',
+                                        value: { message: 'Original URL is required' },
+                                    },
+                                    invalidScheme: {
+                                        summary: 'Non-HTTP/HTTPS scheme rejected',
+                                        value: { message: 'Only http and https URLs are allowed' },
+                                    },
+                                },
                             },
                         },
                     },
@@ -1167,6 +1199,15 @@ export const openApiSpec: JsonObject = {
                                         showLogo: false,
                                     },
                                 },
+                            },
+                        },
+                    },
+                    '400': {
+                        description: 'Invalid `originalUrl` provided.',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/ErrorResponse' },
+                                example: { message: 'Invalid URL format' },
                             },
                         },
                     },

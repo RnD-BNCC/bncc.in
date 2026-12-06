@@ -160,8 +160,12 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret
 GITHUB_CLIENT_ID=your_github_client_id
 GITHUB_CLIENT_SECRET=your_github_client_secret
 
-# Email Service (Resend)
-RESEND_API_KEY=your_resend_api_keyy
+# Email Service (SMTP via Nodemailer)
+BLAST_EMAIL_HOST=smtp.gmail.com
+BLAST_EMAIL_PORT=587
+BLAST_EMAIL_USER=your_sender_email
+BLAST_EMAIL_PASS=your_smtp_app_password
+MAIL_FROM=your_sender_email
 ```
 
 **Frontend `.env`:**
@@ -177,10 +181,9 @@ Open two terminal windows:
 **Terminal 1 - Backend Server:**
 ```bash
 cd backend
-npm run build
-npm start
+npm run dev
 ```
-> Backend runs on http://localhost:5000
+> Backend runs on http://localhost:5000 (API docs available at http://localhost:5000/api-docs in dev mode)
 
 **Terminal 2 - Frontend Server:**
 ```bash
