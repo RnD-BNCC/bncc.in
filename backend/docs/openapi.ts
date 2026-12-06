@@ -19,7 +19,7 @@ export const openApiSpec: JsonObject = {
             '- **4xx / 5xx (Red):** Client validation, authentication, rate-limit, missing resource, or server error.',
             '',
             '### Authentication notes',
-            'Protected endpoints accept a JWT via `Authorization: Bearer <token>`. Note that `authMiddleware` is optional on creation routes (`POST /api/links`, `POST /api/qrs`), allowing anonymous creation with `userId: null`, while listing, editing, and analytics routes require a valid token.',
+            'Protected endpoints accept a JWT via `Authorization: Bearer <token>`. Note that `optionalAuthMiddleware` is used on creation routes (`POST /api/links`, `POST /api/qrs`) to allow anonymous creation with `userId: null`, while `/api/auth/me`, listing, editing, and analytics routes use `requireAuthMiddleware` and return `401` when unauthenticated.',
         ].join('\n'),
         contact: {
             name: 'BNCC Research and Development',
@@ -89,9 +89,9 @@ export const openApiSpec: JsonObject = {
             },
             ErrorResponse: {
                 type: 'object',
-                required: ['error'],
+                required: ['message'],
                 properties: {
-                    error: {
+                    message: {
                         type: 'string',
                         example: 'Unauthorized',
                     },
@@ -296,6 +296,17 @@ export const openApiSpec: JsonObject = {
                             },
                         },
                     },
+                    '429': {
+                        description: 'Too many registration requests from this IP.',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/MessageResponse' },
+                                example: {
+                                    message: 'Too many registration attempts. Please try again in 15 minutes.',
+                                },
+                            },
+                        },
+                    },
                     '500': {
                         description: 'Unexpected server error during registration.',
                         content: {
@@ -386,6 +397,17 @@ export const openApiSpec: JsonObject = {
                             },
                         },
                     },
+                    '429': {
+                        description: 'Too many login attempts from this IP.',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/MessageResponse' },
+                                example: {
+                                    message: 'Too many login attempts. Please try again in 15 minutes.',
+                                },
+                            },
+                        },
+                    },
                     '500': {
                         description: 'Unexpected server error.',
                         content: {
@@ -404,35 +426,33 @@ export const openApiSpec: JsonObject = {
             get: {
                 tags: ['Authentication'],
                 summary: 'Get current authenticated user',
-                description: 'Decodes the Bearer JWT via `authMiddleware` and returns the user profile without the password field. Returns `{ "user": null }` when unauthenticated or when the token is invalid.',
+                description: 'Verifies the Bearer JWT via `requireAuthMiddleware` and returns the user profile without the password field.',
                 operationId: 'getCurrentUser',
                 security: [{ bearerAuth: [] }],
                 responses: {
                     '200': {
-                        description: 'User profile if authenticated, or `null` if no valid token was provided.',
+                        description: 'Authenticated user profile.',
                         content: {
                             'application/json': {
-                                examples: {
-                                    authenticated: {
-                                        summary: 'Valid Bearer token',
-                                        value: {
-                                            user: {
-                                                _id: '67f1a2b3c4d5e6f7a8b9c0d1',
-                                                userId: 42,
-                                                fullName: 'Budi Santoso',
-                                                email: 'budi@bncc.net',
-                                                resetToken: null,
-                                                resetTokenExpiry: null,
-                                            },
-                                        },
-                                    },
-                                    unauthenticated: {
-                                        summary: 'Missing or invalid Bearer token',
-                                        value: {
-                                            user: null,
-                                        },
+                                example: {
+                                    user: {
+                                        _id: '67f1a2b3c4d5e6f7a8b9c0d1',
+                                        userId: 42,
+                                        fullName: 'Budi Santoso',
+                                        email: 'budi@bncc.net',
+                                        resetToken: null,
+                                        resetTokenExpiry: null,
                                     },
                                 },
+                            },
+                        },
+                    },
+                    '401': {
+                        description: 'Missing, invalid, or expired Bearer token.',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/ErrorResponse' },
+                                example: { message: 'Unauthorized' },
                             },
                         },
                     },
@@ -572,7 +592,7 @@ export const openApiSpec: JsonObject = {
                                     value: {},
                                 },
                                 unregisteredEmail: {
-                                    summary: 'Unknown email (triggers 404)',
+                                    summary: 'Unknown email (still returns generic 200)',
                                     value: { email: 'nobody@bncc.net' },
                                 },
                             },
@@ -581,18 +601,18 @@ export const openApiSpec: JsonObject = {
                 },
                 responses: {
                     '200': {
-                        description: 'Reset email sent.',
+                        description: 'Generic confirmation returned whether or not the email exists (anti-email-enumeration).',
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/MessageResponse' },
                                 example: {
-                                    message: 'We’ve sent a password reset link to your email.',
+                                    message: 'If that email address is registered, you will receive a reset link shortly.',
                                 },
                             },
                         },
                     },
                     '400': {
-                        description: 'Email field is missing.',
+                        description: 'Email field is missing or invalid.',
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/MessageResponse' },
@@ -602,13 +622,13 @@ export const openApiSpec: JsonObject = {
                             },
                         },
                     },
-                    '404': {
-                        description: 'No user matches the provided email.',
+                    '429': {
+                        description: 'Too many password reset requests from this IP.',
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/MessageResponse' },
                                 example: {
-                                    message: 'Hmm… we can’t find your account in our system. Please try again.',
+                                    message: 'Too many password reset requests. Please try again in 15 minutes.',
                                 },
                             },
                         },
@@ -693,6 +713,17 @@ export const openApiSpec: JsonObject = {
                                             message: 'Oops! The reset link has expired. Please request a new one.',
                                         },
                                     },
+                                },
+                            },
+                        },
+                    },
+                    '429': {
+                        description: 'Too many password reset attempts from this IP.',
+                        content: {
+                            'application/json': {
+                                schema: { $ref: '#/components/schemas/MessageResponse' },
+                                example: {
+                                    message: 'Too many password reset requests. Please try again in 15 minutes.',
                                 },
                             },
                         },
@@ -786,11 +817,11 @@ export const openApiSpec: JsonObject = {
                         },
                     },
                     '400': {
-                        description: 'Custom link slug is already in use.',
+                        description: 'Invalid URL/slug, reserved slug, or custom link already in use.',
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Custom link is already in use' },
+                                example: { message: 'Custom link is already in use' },
                             },
                         },
                     },
@@ -843,7 +874,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Unauthorized' },
+                                example: { message: 'Unauthorized' },
                             },
                         },
                     },
@@ -916,11 +947,11 @@ export const openApiSpec: JsonObject = {
                         },
                     },
                     '400': {
-                        description: 'New customUrl is already taken by another link.',
+                        description: 'Invalid input or new customUrl is already taken by another link.',
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Custom link is already in use' },
+                                example: { message: 'Custom link is already in use' },
                             },
                         },
                     },
@@ -929,7 +960,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Unauthorized' },
+                                example: { message: 'Unauthorized' },
                             },
                         },
                     },
@@ -938,7 +969,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Link not found' },
+                                example: { message: 'Link not found' },
                             },
                         },
                     },
@@ -947,7 +978,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Server error' },
+                                example: { message: 'Server error' },
                             },
                         },
                     },
@@ -1072,7 +1103,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Unauthorized' },
+                                example: { message: 'Unauthorized' },
                             },
                         },
                     },
@@ -1144,7 +1175,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Unauthorized' },
+                                example: { message: 'Unauthorized' },
                             },
                         },
                     },
@@ -1153,7 +1184,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'QR not found' },
+                                example: { message: 'QR not found' },
                             },
                         },
                     },
@@ -1162,7 +1193,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Server error' },
+                                example: { message: 'Server error' },
                             },
                         },
                     },
@@ -1212,7 +1243,7 @@ export const openApiSpec: JsonObject = {
                                     codeRequired: {
                                         summary: 'Passcode omitted',
                                         value: {
-                                            error: 'Code required',
+                                            message: 'Code required',
                                             requiresCode: true,
                                             attempts: 0,
                                             title: 'BNCC TechnoScape Registration',
@@ -1222,7 +1253,7 @@ export const openApiSpec: JsonObject = {
                                     incorrectCode: {
                                         summary: 'Wrong passcode submitted',
                                         value: {
-                                            error: 'Incorrect code',
+                                            message: 'Incorrect code',
                                             requiresCode: true,
                                             attempts: 2,
                                             attemptsLeft: 3,
@@ -1239,7 +1270,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 example: {
-                                    error: 'Link not found',
+                                    message: 'Link not found',
                                     redirect: false,
                                 },
                             },
@@ -1250,7 +1281,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 example: {
-                                    error: 'Link has expired',
+                                    message: 'Link has expired',
                                     redirect: false,
                                 },
                             },
@@ -1261,7 +1292,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 example: {
-                                    error: 'Too many incorrect attempts. Access blocked for 3 hours.',
+                                    message: 'Too many incorrect attempts. Access blocked for 3 hours.',
                                     blocked: true,
                                     blockedUntil: 1775058000000,
                                     attempts: 5,
@@ -1277,7 +1308,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 example: {
-                                    error: 'Server error',
+                                    message: 'Server error',
                                     redirect: false,
                                 },
                             },
@@ -1332,7 +1363,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Unauthorized' },
+                                example: { message: 'Unauthorized' },
                             },
                         },
                     },
@@ -1341,7 +1372,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Link not found or unauthorized' },
+                                example: { message: 'Link not found or unauthorized' },
                             },
                         },
                     },
@@ -1350,7 +1381,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Server error' },
+                                example: { message: 'Server error' },
                             },
                         },
                     },
@@ -1391,7 +1422,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Unauthorized' },
+                                example: { message: 'Unauthorized' },
                             },
                         },
                     },
@@ -1400,7 +1431,7 @@ export const openApiSpec: JsonObject = {
                         content: {
                             'application/json': {
                                 schema: { $ref: '#/components/schemas/ErrorResponse' },
-                                example: { error: 'Server error' },
+                                example: { message: 'Server error' },
                             },
                         },
                     },
