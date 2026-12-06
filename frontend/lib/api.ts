@@ -1,6 +1,9 @@
 const resolvePublicUrl = (raw: string | undefined, devFallback: string): string => {
-    const value = raw ?? (process.env.NODE_ENV === 'production' ? '' : devFallback)
-    return value.replace(/\/+$/, '')
+    const trimmed = raw?.trim() || ''
+    if (process.env.NODE_ENV === 'production') {
+        return trimmed.replace(/\/+$/, '')
+    }
+    return (trimmed || devFallback).replace(/\/+$/, '')
 }
 
 const API_URL = resolvePublicUrl(process.env.NEXT_PUBLIC_API_URL, 'http://localhost:5000')

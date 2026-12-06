@@ -5,6 +5,7 @@ import session from 'express-session'
 import passport from 'passport'
 
 import { connectDB } from './config/connection'
+import { createCorsOptions } from './config/cors'
 import { verifyMailer } from './config/mailer'
 import './config/passport'
 
@@ -26,10 +27,7 @@ if (process.env.NODE_ENV === 'production' && !sessionSecret) {
 connectDB()
 verifyMailer()
 
-app.use(cors({
-  origin: process.env.FRONTEND_URL,
-  credentials: true
-}))
+app.use(cors(createCorsOptions()))
 
 app.use(express.json())
 app.set('trust proxy', true)
