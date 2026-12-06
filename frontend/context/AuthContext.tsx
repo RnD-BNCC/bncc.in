@@ -33,7 +33,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => {
         const checkLoginStatus = async () => {
             const params = new URLSearchParams(window.location.search)
-            const urlToken = params.get('token')
+            const urlToken = window.location.pathname === '/' ? params.get('token') : null
 
             if (urlToken) {
                 localStorage.setItem('token', urlToken)

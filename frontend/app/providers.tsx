@@ -12,6 +12,7 @@ function TokenHandler() {
     const searchParams = useSearchParams()
 
     useEffect(() => {
+        if (pathname !== "/") return
         const token = searchParams.get("token")
 
         if (token) {
