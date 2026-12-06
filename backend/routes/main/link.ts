@@ -2,7 +2,7 @@ import express, { Request, Response } from 'express'
 import { Link } from '../../models/link'
 import { optionalAuthMiddleware, requireAuthMiddleware } from '../../middleware/authMiddleware'
 import { formatDefaultName } from '../../utils/main/formatDefaultName'
-import { validateCustomUrl, validateOriginUrl } from '../../utils/main/inputValidators'
+import { resolveOptionalTitle, validateCustomUrl, validateOriginUrl } from '../../utils/main/inputValidators'
 
 const router = express.Router()
 
@@ -20,15 +20,7 @@ router.post('/', optionalAuthMiddleware, async (req: Request, res: Response) => 
         const userId = (req as any).user ? (req as any).user.userId : null
         const normalizedCustomUrl = customResult.data
         const shortenLink = `https://bncc.in/${normalizedCustomUrl}`
-
-        let saveTitle: string | null = null
-        if (userId) {
-            if (typeof title === 'string' && title.trim() !== '') {
-                saveTitle = title.trim()
-            } else {
-                saveTitle = await formatDefaultName(userId)
-            }
-        }
+        const saveTitle = await resolveOptionalTitle(title, userId, () => formatDefaultName(userId))
 
         const existing = await Link.findOne({ customUrl: normalizedCustomUrl })
         if (existing) return res.status(400).json({ message: 'Custom link is already in use' })
@@ -58,9 +50,7 @@ router.post('/', optionalAuthMiddleware, async (req: Request, res: Response) => 
 // get all link by user
 router.get('/', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
-        const userId = (req as any).user ? (req as any).user.userId : null
-        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
-
+        const userId = (req as any).user.userId
         const links = await Link.find({ userId }).sort({ createdAt: -1 })
         res.json(links)
     } catch (error) {
@@ -73,9 +63,7 @@ router.put('/:id', requireAuthMiddleware, async (req: Request, res: Response) =>
     try {
         const { id } = req.params
         const { title, customUrl, originalUrl, code, expirationDate, qr } = req.body || {}
-        const userId = (req as any).user ? (req as any).user.userId : null
-
-        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
+        const userId = (req as any).user.userId
 
         const link = await Link.findOne({ _id: id, userId })
         if (!link) return res.status(404).json({ message: 'Link not found' })

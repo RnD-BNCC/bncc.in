@@ -37,7 +37,8 @@ export const optionalAuthMiddleware = async (req: Request, _res: Response, next:
 
 export const requireAuthMiddleware = async (req: Request, res: Response, next: NextFunction) => {
     const user = await resolveAuthenticatedUser(req)
-    if (!user) {
+    const userId = user?.userId ?? user?.id ?? user?._doc?.userId ?? user?._doc?.id
+    if (!user || !userId) {
         return res.status(401).json({ message: 'Unauthorized' })
     }
 

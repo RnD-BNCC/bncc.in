@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express'
 import { QR } from '../../models/qr'
 import { optionalAuthMiddleware, requireAuthMiddleware } from '../../middleware/authMiddleware'
 import { formatDefaulttitle } from '../../utils/main/formatDefaulttitle'
-import { validateOriginUrl } from '../../utils/main/inputValidators'
+import { resolveOptionalTitle, validateOriginUrl } from '../../utils/main/inputValidators'
 
 interface AuthRequest extends Request {
     user?: { userId: string }
@@ -18,15 +18,7 @@ router.post('/', optionalAuthMiddleware, async (req: AuthRequest, res: Response)
         if (!originResult.valid) return res.status(400).json({ message: originResult.message })
 
         const userId = req.user ? req.user.userId : null
-
-        let saveTitle: string | null = null
-        if (userId) {
-            if (typeof title === 'string' && title.trim() !== '') {
-                saveTitle = title.trim()
-            } else {
-                saveTitle = await formatDefaulttitle(userId)
-            }
-        }
+        const saveTitle = await resolveOptionalTitle(title, userId, () => formatDefaulttitle(userId!))
 
         const newQR = new QR({
             userId,
@@ -47,10 +39,7 @@ router.post('/', optionalAuthMiddleware, async (req: AuthRequest, res: Response)
 // get all qr by user
 router.get('/', requireAuthMiddleware, async (req: AuthRequest, res: Response) => {
     try {
-        const userId = req.user ? req.user.userId : null
-        
-        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
-
+        const userId = req.user!.userId
         const qrs = await QR.find({ userId }).sort({ createdAt: -1 })
 
         res.json(qrs)
@@ -63,10 +52,8 @@ router.get('/', requireAuthMiddleware, async (req: AuthRequest, res: Response) =
 router.put('/:id', requireAuthMiddleware, async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params
-        const { title, originalUrl, qrColor, showLogo } = req.body
-        const userId = req.user ? req.user.userId : null
-
-        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
+        const { title, originalUrl, qrColor, showLogo } = req.body || {}
+        const userId = req.user!.userId
 
         const qr = await QR.findOne({ _id: id, userId })
         

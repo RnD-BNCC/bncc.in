@@ -10,9 +10,7 @@ const router = express.Router()
 router.get('/:linkId', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
         const { linkId } = req.params
-
-        const userId = getUserId(req.user)
-        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
+        const userId = getUserId(req.user)!
 
         const link = await verifyLinkOwnership(linkId, userId)
         if (!link) return res.status(404).json({ message: 'Link not found or unauthorized' })
@@ -29,8 +27,7 @@ router.get('/:linkId', requireAuthMiddleware, async (req: Request, res: Response
 // analytics summary
 router.get('/summary/all', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
-        const userId = getUserId(req.user)
-        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
+        const userId = getUserId(req.user)!
 
         const links = await Link.find({ userId }).select('_id').lean()
         const linkIds = links.map(link => link._id)

@@ -1,12 +1,10 @@
-const API_URL = (
-    process.env.NEXT_PUBLIC_API_URL ??
-    (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5000')
-).replace(/\/+$/, '')
+const resolvePublicUrl = (raw: string | undefined, devFallback: string): string => {
+    const value = raw ?? (process.env.NODE_ENV === 'production' ? '' : devFallback)
+    return value.replace(/\/+$/, '')
+}
 
-const SITE_URL = (
-    process.env.NEXT_PUBLIC_SITE_URL ??
-    (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000')
-).replace(/\/+$/, '')
+const API_URL = resolvePublicUrl(process.env.NEXT_PUBLIC_API_URL, 'http://localhost:5000')
+const SITE_URL = resolvePublicUrl(process.env.NEXT_PUBLIC_SITE_URL, 'http://localhost:3000')
 
 const getToken = () => {
     if (typeof window !== 'undefined') {
