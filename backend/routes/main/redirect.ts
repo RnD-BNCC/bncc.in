@@ -1,11 +1,10 @@
 import express, { Request, Response } from 'express'
 import { Link } from '../../models/link'
-import { getClientId, isBlocked, incrementAttempts, resetAttempts, cleanupExpiredBlocks } from '../../utils/main/rateLimitHelpers'
+import { getClientId, isBlocked, incrementAttempts, resetAttempts } from '../../utils/main/rateLimitHelpers'
 import { trackAnalytics } from '../../utils/main/analyticsTracker'
 import { validateLinkExpiration, validateLinkCode, isDefaultLink } from '../../utils/main/linkValidators'
 
 const router = express.Router()
-setInterval(cleanupExpiredBlocks, 60 * 60 * 1000)
 
 router.get('/:customUrl', async (req: Request, res: Response) => {
     try {
@@ -43,7 +42,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
         }
 
         if (link.code) {
-            const blockStatus = isBlocked(clientId)
+            const blockStatus = await isBlocked(clientId)
 
             if (blockStatus.blocked) {
                 return res.status(429).json({
@@ -70,7 +69,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
                     })
                 }
 
-                const result = incrementAttempts(clientId)
+                const result = await incrementAttempts(clientId)
 
                 if (result.blocked) {
                     return res.status(429).json({
@@ -94,7 +93,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
                 })
             }
 
-            resetAttempts(clientId)
+            await resetAttempts(clientId)
         }
 
         trackAnalytics(req, link._id).catch(() => { })
