@@ -49,7 +49,7 @@ router.get('/', requireAuthMiddleware, async (req: AuthRequest, res: Response) =
     try {
         const userId = req.user ? req.user.userId : null
         
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' })
+        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
 
         const qrs = await QR.find({ userId }).sort({ createdAt: -1 })
 
@@ -66,14 +66,14 @@ router.put('/:id', requireAuthMiddleware, async (req: AuthRequest, res: Response
         const { title, originalUrl, qrColor, showLogo } = req.body
         const userId = req.user ? req.user.userId : null
 
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' })
+        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
 
         const qr = await QR.findOne({ _id: id, userId })
         
-        if (!qr) return res.status(404).json({ error: 'QR not found' })
+        if (!qr) return res.status(404).json({ message: 'QR not found' })
         if (originalUrl !== undefined) {
             const originResult = validateOriginUrl(originalUrl)
-            if (!originResult.valid) return res.status(400).json({ error: originResult.message })
+            if (!originResult.valid) return res.status(400).json({ message: originResult.message })
             qr.originalUrl = originResult.data
         }
         if (title !== undefined) qr.title = title
@@ -84,7 +84,7 @@ router.put('/:id', requireAuthMiddleware, async (req: AuthRequest, res: Response
 
         res.status(200).json({ message: 'QR updated successfully', qr })
     } catch (error) {
-        res.status(500).json({ error: 'Server error' })
+        res.status(500).json({ message: 'Server error' })
     }
 })
 

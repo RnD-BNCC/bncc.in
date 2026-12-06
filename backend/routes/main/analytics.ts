@@ -12,17 +12,17 @@ router.get('/:linkId', requireAuthMiddleware, async (req: Request, res: Response
         const { linkId } = req.params
 
         const userId = getUserId(req.user)
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' })
+        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
 
         const link = await verifyLinkOwnership(linkId, userId)
-        if (!link) return res.status(404).json({ error: 'Link not found or unauthorized' })
+        if (!link) return res.status(404).json({ message: 'Link not found or unauthorized' })
 
         const analytics = await getOrCreateAnalytics(linkId)
         const analyticsData = transformAnalyticsData(analytics)
 
         return res.json({ analytics: analyticsData })
     } catch (error) {
-        return res.status(500).json({ error: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 })
 
@@ -30,7 +30,7 @@ router.get('/:linkId', requireAuthMiddleware, async (req: Request, res: Response
 router.get('/summary/all', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
         const userId = getUserId(req.user)
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' })
+        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
 
         const links = await Link.find({ userId }).select('_id').lean()
         const linkIds = links.map(link => link._id)
@@ -58,7 +58,7 @@ router.get('/summary/all', requireAuthMiddleware, async (req: Request, res: Resp
             }
         })
     } catch (error) {
-        return res.status(500).json({ error: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 })
 

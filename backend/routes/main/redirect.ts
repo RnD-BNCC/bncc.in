@@ -28,7 +28,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
 
         if (!link) {
             return res.status(404).json({
-                error: 'Link not found',
+                message: 'Link not found',
                 redirect: false
             })
         }
@@ -36,7 +36,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
         const expirationError = validateLinkExpiration(link.expirationDate)
         if (expirationError) {
             return res.status(410).json({
-                error: expirationError,
+                message: expirationError,
                 redirect: false
             })
         }
@@ -46,7 +46,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
 
             if (blockStatus.blocked) {
                 return res.status(429).json({
-                    error: 'Too many incorrect attempts. Please try again later.',
+                    message: 'Too many incorrect attempts. Please try again later.',
                     blocked: true,
                     blockedUntil: blockStatus.blockedUntil,
                     attempts: blockStatus.attempts,
@@ -61,7 +61,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
             if (!codeValidation.valid) {
                 if (!code) {
                     return res.status(401).json({
-                        error: 'Code required',
+                        message: 'Code required',
                         requiresCode: true,
                         attempts: blockStatus.attempts || 0,
                         title: link.title,
@@ -73,7 +73,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
 
                 if (result.blocked) {
                     return res.status(429).json({
-                        error: 'Too many incorrect attempts. Access blocked for 3 hours.',
+                        message: 'Too many incorrect attempts. Access blocked for 3 hours.',
                         blocked: true,
                         blockedUntil: result.blockedUntil,
                         attempts: result.attempts,
@@ -84,7 +84,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
                 }
 
                 return res.status(401).json({
-                    error: 'Incorrect code',
+                    message: 'Incorrect code',
                     requiresCode: true,
                     attempts: result.attempts,
                     attemptsLeft: 5 - result.attempts,
@@ -105,7 +105,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
         })
 
     } catch (error) {
-        res.status(500).json({ error: 'Server error', redirect: false })
+        res.status(500).json({ message: 'Server error', redirect: false })
     }
 })
 

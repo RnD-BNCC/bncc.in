@@ -12,10 +12,10 @@ router.post('/', optionalAuthMiddleware, async (req: Request, res: Response) => 
         const { title, originalUrl, customUrl, code, expirationDate, qr } = req.body || {}
 
         const originResult = validateOriginUrl(originalUrl)
-        if (!originResult.valid) return res.status(400).json({ error: originResult.message })
+        if (!originResult.valid) return res.status(400).json({ message: originResult.message })
 
         const customResult = validateCustomUrl(customUrl)
-        if (!customResult.valid) return res.status(400).json({ error: customResult.message })
+        if (!customResult.valid) return res.status(400).json({ message: customResult.message })
 
         const userId = (req as any).user ? (req as any).user.userId : null
         const normalizedCustomUrl = customResult.data
@@ -31,7 +31,7 @@ router.post('/', optionalAuthMiddleware, async (req: Request, res: Response) => 
         }
 
         const existing = await Link.findOne({ customUrl: normalizedCustomUrl })
-        if (existing) return res.status(400).json({ error: 'Custom link is already in use' })
+        if (existing) return res.status(400).json({ message: 'Custom link is already in use' })
 
         const newLink = new Link({
             title: saveTitle,
@@ -59,7 +59,7 @@ router.post('/', optionalAuthMiddleware, async (req: Request, res: Response) => 
 router.get('/', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user ? (req as any).user.userId : null
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' })
+        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
 
         const links = await Link.find({ userId }).sort({ createdAt: -1 })
         res.json(links)
@@ -75,24 +75,24 @@ router.put('/:id', requireAuthMiddleware, async (req: Request, res: Response) =>
         const { title, customUrl, originalUrl, code, expirationDate, qr } = req.body || {}
         const userId = (req as any).user ? (req as any).user.userId : null
 
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' })
+        if (!userId) return res.status(401).json({ message: 'Unauthorized' })
 
         const link = await Link.findOne({ _id: id, userId })
-        if (!link) return res.status(404).json({ error: 'Link not found' })
+        if (!link) return res.status(404).json({ message: 'Link not found' })
 
         if (originalUrl !== undefined) {
             const originResult = validateOriginUrl(originalUrl)
-            if (!originResult.valid) return res.status(400).json({ error: originResult.message })
+            if (!originResult.valid) return res.status(400).json({ message: originResult.message })
             link.originalUrl = originResult.data
         }
 
         if (customUrl !== undefined) {
             const customResult = validateCustomUrl(customUrl)
-            if (!customResult.valid) return res.status(400).json({ error: customResult.message })
+            if (!customResult.valid) return res.status(400).json({ message: customResult.message })
 
             if (customResult.data !== link.customUrl) {
                 const existing = await Link.findOne({ customUrl: customResult.data })
-                if (existing) return res.status(400).json({ error: 'Custom link is already in use' })
+                if (existing) return res.status(400).json({ message: 'Custom link is already in use' })
             }
 
             link.customUrl = customResult.data
@@ -113,7 +113,7 @@ router.put('/:id', requireAuthMiddleware, async (req: Request, res: Response) =>
         await link.save()
         res.status(200).json({ message: 'Link updated successfully', link })
     } catch (error) {
-        res.status(500).json({ error: 'Server error' })
+        res.status(500).json({ message: 'Server error' })
     }
 })
 

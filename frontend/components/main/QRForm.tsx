@@ -105,7 +105,7 @@ export default function QRForm({ onSuccess }: ShortenQRProps) {
 
             const data = await res.json()
             if (!res.ok) {
-                setErrorMessage(data.error || data.message || 'Something went wrong')
+                setErrorMessage(data.message || 'Something went wrong')
                 setIsLoading(false)
                 return
             }
