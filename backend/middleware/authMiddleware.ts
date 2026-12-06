@@ -8,35 +8,42 @@ declare module 'express-serve-static-core' {
     }
 }
 
-const authMiddleware = async (req: Request, res: Response, next: NextFunction) => {
-    if (req.isAuthenticated && req.isAuthenticated()) {
-        return next()
+const resolveAuthenticatedUser = async (req: Request): Promise<any | null> => {
+    if (req.isAuthenticated && req.isAuthenticated() && req.user) {
+        return req.user
     }
 
     const authHeader = req.headers.authorization
-
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        req.user = null
-        return next()
+        return null
     }
 
     const token = authHeader.split(' ')[1]
+    if (!token) return null
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as JwtPayload
         const user = await User.findById(decoded.id).select('-password')
-
-        if (!user) {
-            req.user = null
-        } else {
-            req.user = user
-        }
-
-        next()
-    } catch (error) {
-        req.user = null
-        next()
+        return user || null
+    } catch {
+        return null
     }
 }
 
-export default authMiddleware
+export const optionalAuthMiddleware = async (req: Request, _res: Response, next: NextFunction) => {
+    req.user = await resolveAuthenticatedUser(req)
+    next()
+}
+
+export const requireAuthMiddleware = async (req: Request, res: Response, next: NextFunction) => {
+    const user = await resolveAuthenticatedUser(req)
+    const userId = user?.userId ?? user?.id ?? user?._doc?.userId ?? user?._doc?.id
+    if (!user || !userId) {
+        return res.status(401).json({ message: 'Unauthorized' })
+    }
+
+    req.user = user
+    next()
+}
+
+export default optionalAuthMiddleware

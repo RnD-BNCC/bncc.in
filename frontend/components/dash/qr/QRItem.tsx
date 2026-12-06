@@ -76,7 +76,7 @@ const QRItem: React.FC<QRItemProps> = ({ qr, onUpdateQR, onShowToast }) => {
             const data = await res.json()
 
             if (!res.ok) {
-                setErrorMessage(data.error || "Something went wrong")
+                setErrorMessage(data.message || "Something went wrong")
                 setSaving(false)
                 return
             }

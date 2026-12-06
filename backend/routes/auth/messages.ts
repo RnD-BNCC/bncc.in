@@ -13,7 +13,7 @@ export const message = {
     // forgot password
     email_required: "Hey, don’t forget input your email <3",
     email_not_found: "Hmm… we can’t find your account in our system. Please try again.",
-    reset_success: "We’ve sent a password reset link to your email.",
+    reset_success: "If that email address is registered, you will receive a reset link shortly.",
     reset_failed: "Oops! Failed to send the reset link. Please try again.",
     token_password_required: "Token and password are required",
     token_expired: "Oops! The reset link has expired. Please request a new one.",

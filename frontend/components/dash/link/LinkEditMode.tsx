@@ -128,10 +128,11 @@ const LinkEditMode: React.FC<LinkEditModeProps> = ({
             const data = await res.json()
 
             if (!res.ok) {
-                if (data.error?.toLowerCase().includes("custom link")) {
-                    setErrors(prev => ({ ...prev, customUrl: data.error }))
+                const errMsg = data.message || ''
+                if (errMsg.toLowerCase().includes("custom link")) {
+                    setErrors(prev => ({ ...prev, customUrl: errMsg }))
                 } else {
-                    setErrorMessage(data.error || "Something went wrong")
+                    setErrorMessage(errMsg || "Something went wrong")
                 }
                 setSaving(false)
                 return

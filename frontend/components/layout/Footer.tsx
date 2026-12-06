@@ -76,7 +76,7 @@ export default function Footer() {
                             <div className='flex items-start gap-3'>
                                 <Phone className='w-5 flex-shrink-0' />
                                 <Link
-                                    href="https://wa.me/6281234567890"
+                                    href="https://wa.me/6282299461218"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >

@@ -1,11 +1,10 @@
 import express, { Request, Response } from 'express'
 import { Link } from '../../models/link'
-import { getClientId, isBlocked, incrementAttempts, resetAttempts, cleanupExpiredBlocks } from '../../utils/main/rateLimitHelpers'
+import { getClientId, isBlocked, incrementAttempts, resetAttempts } from '../../utils/main/rateLimitHelpers'
 import { trackAnalytics } from '../../utils/main/analyticsTracker'
 import { validateLinkExpiration, validateLinkCode, isDefaultLink } from '../../utils/main/linkValidators'
 
 const router = express.Router()
-setInterval(cleanupExpiredBlocks, 60 * 60 * 1000)
 
 router.get('/:customUrl', async (req: Request, res: Response) => {
     try {
@@ -29,7 +28,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
 
         if (!link) {
             return res.status(404).json({
-                error: 'Link not found',
+                message: 'Link not found',
                 redirect: false
             })
         }
@@ -37,17 +36,17 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
         const expirationError = validateLinkExpiration(link.expirationDate)
         if (expirationError) {
             return res.status(410).json({
-                error: expirationError,
+                message: expirationError,
                 redirect: false
             })
         }
 
         if (link.code) {
-            const blockStatus = isBlocked(clientId)
+            const blockStatus = await isBlocked(clientId)
 
             if (blockStatus.blocked) {
                 return res.status(429).json({
-                    error: 'Too many incorrect attempts. Please try again later.',
+                    message: 'Too many incorrect attempts. Please try again later.',
                     blocked: true,
                     blockedUntil: blockStatus.blockedUntil,
                     attempts: blockStatus.attempts,
@@ -62,7 +61,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
             if (!codeValidation.valid) {
                 if (!code) {
                     return res.status(401).json({
-                        error: 'Code required',
+                        message: 'Code required',
                         requiresCode: true,
                         attempts: blockStatus.attempts || 0,
                         title: link.title,
@@ -70,11 +69,11 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
                     })
                 }
 
-                const result = incrementAttempts(clientId)
+                const result = await incrementAttempts(clientId)
 
                 if (result.blocked) {
                     return res.status(429).json({
-                        error: 'Too many incorrect attempts. Access blocked for 3 hours.',
+                        message: 'Too many incorrect attempts. Access blocked for 3 hours.',
                         blocked: true,
                         blockedUntil: result.blockedUntil,
                         attempts: result.attempts,
@@ -85,7 +84,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
                 }
 
                 return res.status(401).json({
-                    error: 'Incorrect code',
+                    message: 'Incorrect code',
                     requiresCode: true,
                     attempts: result.attempts,
                     attemptsLeft: 5 - result.attempts,
@@ -94,7 +93,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
                 })
             }
 
-            resetAttempts(clientId)
+            await resetAttempts(clientId)
         }
 
         trackAnalytics(req, link._id).catch(() => { })
@@ -106,7 +105,7 @@ router.get('/:customUrl', async (req: Request, res: Response) => {
         })
 
     } catch (error) {
-        res.status(500).json({ error: 'Server error', redirect: false })
+        res.status(500).json({ message: 'Server error', redirect: false })
     }
 })
 

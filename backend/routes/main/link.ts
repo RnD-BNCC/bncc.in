@@ -1,35 +1,35 @@
 import express, { Request, Response } from 'express'
 import { Link } from '../../models/link'
-import authMiddleware from '../../middleware/authMiddleware'
+import { optionalAuthMiddleware, requireAuthMiddleware } from '../../middleware/authMiddleware'
 import { formatDefaultName } from '../../utils/main/formatDefaultName'
+import { resolveOptionalTitle, validateCustomUrl, validateOriginUrl } from '../../utils/main/inputValidators'
 
 const router = express.Router()
 
 // create
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
-    const { title, originalUrl, customUrl, code, expirationDate, qr } = req.body
-    const userId = (req as any).user ? (req as any).user.userId : null
-
-    const shortenLink = `https://bncc.in/${customUrl.trim()}`
-
-    let saveTitle: string | null = null
-    if (userId) {
-        if (title && title.trim() !== '') {
-            saveTitle = title
-        } else {
-            saveTitle = await formatDefaultName(userId)
-        }
-    }
-
+router.post('/', optionalAuthMiddleware, async (req: Request, res: Response) => {
     try {
-        const existing = await Link.findOne({ customUrl: customUrl.trim() })
-        if (existing) return res.status(400).json({ error: 'Custom link is already in use' })
+        const { title, originalUrl, customUrl, code, expirationDate, qr } = req.body || {}
+
+        const originResult = validateOriginUrl(originalUrl)
+        if (!originResult.valid) return res.status(400).json({ message: originResult.message })
+
+        const customResult = validateCustomUrl(customUrl)
+        if (!customResult.valid) return res.status(400).json({ message: customResult.message })
+
+        const userId = (req as any).user ? (req as any).user.userId : null
+        const normalizedCustomUrl = customResult.data
+        const shortenLink = `https://bncc.in/${normalizedCustomUrl}`
+        const saveTitle = await resolveOptionalTitle(title, userId, () => formatDefaultName(userId))
+
+        const existing = await Link.findOne({ customUrl: normalizedCustomUrl })
+        if (existing) return res.status(400).json({ message: 'Custom link is already in use' })
 
         const newLink = new Link({
             title: saveTitle,
             userId,
-            originalUrl,
-            customUrl: customUrl.trim(),
+            originalUrl: originResult.data,
+            customUrl: normalizedCustomUrl,
             shortenLink,
             code,
             expirationDate,
@@ -48,11 +48,9 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
 })
 
 // get all link by user
-router.get('/', authMiddleware, async (req: Request, res: Response) => {
+router.get('/', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
-        const userId = (req as any).user ? (req as any).user.userId : null
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' })
-
+        const userId = (req as any).user.userId
         const links = await Link.find({ userId }).sort({ createdAt: -1 })
         res.json(links)
     } catch (error) {
@@ -61,29 +59,36 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
 })
 
 // edit
-router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
+router.put('/:id', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
         const { id } = req.params
-        const { title, customUrl, originalUrl, code, expirationDate, qr } = req.body
-        const userId = (req as any).user ? (req as any).user.userId : null
-
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' })
+        const { title, customUrl, originalUrl, code, expirationDate, qr } = req.body || {}
+        const userId = (req as any).user.userId
 
         const link = await Link.findOne({ _id: id, userId })
-        if (!link) return res.status(404).json({ error: 'Link not found' })
+        if (!link) return res.status(404).json({ message: 'Link not found' })
 
-        if (customUrl !== undefined && customUrl.trim() !== link.customUrl) {
-            const existing = await Link.findOne({ customUrl: customUrl.trim() })
-            if (existing) return res.status(400).json({ error: 'Custom link is already in use' })
+        if (originalUrl !== undefined) {
+            const originResult = validateOriginUrl(originalUrl)
+            if (!originResult.valid) return res.status(400).json({ message: originResult.message })
+            link.originalUrl = originResult.data
+        }
+
+        if (customUrl !== undefined) {
+            const customResult = validateCustomUrl(customUrl)
+            if (!customResult.valid) return res.status(400).json({ message: customResult.message })
+
+            if (customResult.data !== link.customUrl) {
+                const existing = await Link.findOne({ customUrl: customResult.data })
+                if (existing) return res.status(400).json({ message: 'Custom link is already in use' })
+            }
+
+            link.customUrl = customResult.data
+            link.shortenLink = `https://bncc.in/${customResult.data}`
         }
 
         if (title !== undefined) link.title = title
-        if (customUrl !== undefined) {
-            link.customUrl = customUrl.trim()
-            link.shortenLink = `https://bncc.in/${customUrl.trim()}`
-        }
         if (code !== undefined) link.code = code
-        if (originalUrl !== undefined) link.originalUrl = originalUrl
         if (expirationDate !== undefined) link.expirationDate = expirationDate
         if (qr !== undefined) {
             link.qr = {
@@ -96,7 +101,7 @@ router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
         await link.save()
         res.status(200).json({ message: 'Link updated successfully', link })
     } catch (error) {
-        res.status(500).json({ error: 'Server error' })
+        res.status(500).json({ message: 'Server error' })
     }
 })
 

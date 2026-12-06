@@ -5,6 +5,7 @@ import session from 'express-session'
 import passport from 'passport'
 
 import { connectDB } from './config/connection'
+import { verifyMailer } from './config/mailer'
 import './config/passport'
 
 import authRoutes from './routes/auth/auth'
@@ -17,7 +18,13 @@ import { setupSwaggerDocs } from './docs/swagger'
 const app = express()
 const PORT = process.env.PORT || 5000
 
+const sessionSecret = process.env.SESSION_SECRET
+if (process.env.NODE_ENV === 'production' && !sessionSecret) {
+  throw new Error('SESSION_SECRET is required in production')
+}
+
 connectDB()
+verifyMailer()
 
 app.use(cors({
   origin: process.env.FRONTEND_URL,
@@ -28,7 +35,7 @@ app.use(express.json())
 app.set('trust proxy', true)
 
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'supersecret',
+  secret: sessionSecret || 'dev-session-secret',
   resave: false,
   saveUninitialized: false,
   cookie: {

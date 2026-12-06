@@ -1,11 +1,6 @@
 import { Request } from 'express'
 import crypto from 'crypto'
-
-interface AttemptData {
-    attempts: number
-    blockedUntil: number | null
-    lastAttempt: number
-}
+import { RateLimitAttempt } from '../../models/rateLimitAttempt'
 
 interface BlockStatus {
     blocked: boolean
@@ -19,16 +14,14 @@ interface IncrementResult {
     blockedUntil?: number
 }
 
-const attemptStore = new Map<string, AttemptData>()
-const max_attempts = 5
-const block_duration = 3 * 60 * 60 * 1000
-const cleanup_duration = 24 * 60 * 60 * 1000 
+const MAX_ATTEMPTS = 5
+const BLOCK_DURATION_MS = 3 * 60 * 60 * 1000
+const ATTEMPT_TTL_MS = 24 * 60 * 60 * 1000
 
-// get ip address
 export const getClientIP = (req: Request): string => {
     const cfConnectingIP = req.headers['cf-connecting-ip']
     if (cfConnectingIP) {
-        return (Array.isArray(cfConnectingIP) ? cfConnectingIP[0] : (cfConnectingIP as string)).trim()
+        return (Array.isArray(cfConnectingIP) ? cfConnectingIP[0] : cfConnectingIP).trim()
     }
 
     const xForwardedFor = req.headers['x-forwarded-for']
@@ -39,7 +32,7 @@ export const getClientIP = (req: Request): string => {
 
     const xRealIP = req.headers['x-real-ip']
     if (xRealIP) {
-        return (Array.isArray(xRealIP) ? xRealIP[0] : (xRealIP as string)).trim()
+        return (Array.isArray(xRealIP) ? xRealIP[0] : xRealIP).trim()
     }
 
     return req.ip || req.socket.remoteAddress || ''
@@ -50,71 +43,78 @@ export const getClientId = (req: Request, customUrl: string): string => {
     return `${customUrl}_${ip}`
 }
 
-// create user hash
 export const getUserIdentifier = (req: Request, simulatedIP?: string): string => {
     const ip = simulatedIP || getClientIP(req)
     const userAgent = req.get('user-agent') || ''
     return crypto.createHash('sha256').update(`${ip}-${userAgent}`).digest('hex')
 }
 
-export const isBlocked = (clientId: string): BlockStatus => {
-    const data = attemptStore.get(clientId)
-
+export const isBlocked = async (clientId: string): Promise<BlockStatus> => {
+    const data = await RateLimitAttempt.findOne({ clientId }).lean()
     if (!data) return { blocked: false }
 
-    if (data.blockedUntil && Date.now() >= data.blockedUntil) {
-        attemptStore.delete(clientId)
+    const now = Date.now()
+    const blockedUntilMs = data.blockedUntil ? new Date(data.blockedUntil).getTime() : null
+
+    if (blockedUntilMs && now >= blockedUntilMs) {
+        await RateLimitAttempt.deleteOne({ clientId })
         return { blocked: false }
     }
 
-    if (data.blockedUntil && Date.now() < data.blockedUntil) {
+    if (blockedUntilMs && now < blockedUntilMs) {
         return {
             blocked: true,
-            blockedUntil: data.blockedUntil,
-            attempts: data.attempts
+            blockedUntil: blockedUntilMs,
+            attempts: data.attempts,
         }
     }
 
     return { blocked: false, attempts: data.attempts }
 }
 
-export const incrementAttempts = (clientId: string): IncrementResult => {
-    const data = attemptStore.get(clientId) || { 
-        attempts: 0, 
-        blockedUntil: null, 
-        lastAttempt: Date.now() 
+export const incrementAttempts = async (clientId: string): Promise<IncrementResult> => {
+    const now = new Date()
+    const updateQuery = {
+        $inc: { attempts: 1 },
+        $set: {
+            lastAttempt: now,
+            expiresAt: new Date(now.getTime() + ATTEMPT_TTL_MS),
+        },
     }
 
-    data.attempts += 1
-    data.lastAttempt = Date.now()
+    let record
+    try {
+        record = await RateLimitAttempt.findOneAndUpdate({ clientId }, updateQuery, {
+            upsert: true,
+            new: true,
+        })
+    } catch (err: any) {
+        if (err?.code !== 11000) throw err
+        record = await RateLimitAttempt.findOneAndUpdate({ clientId }, updateQuery, {
+            new: true,
+        })
+    }
 
-    if (data.attempts >= max_attempts) {
-        data.blockedUntil = Date.now() + block_duration
-        attemptStore.set(clientId, data)
+    if (!record) {
+        throw new Error('Failed to record rate limit attempt')
+    }
+
+    if (record.attempts >= MAX_ATTEMPTS) {
+        const blockedUntilDate = new Date(now.getTime() + BLOCK_DURATION_MS)
+        record.blockedUntil = blockedUntilDate
+        record.expiresAt = new Date(Math.max(record.expiresAt.getTime(), blockedUntilDate.getTime()))
+        await record.save()
 
         return {
-            attempts: data.attempts,
+            attempts: record.attempts,
             blocked: true,
-            blockedUntil: data.blockedUntil
+            blockedUntil: blockedUntilDate.getTime(),
         }
     }
 
-    attemptStore.set(clientId, data)
-    return { attempts: data.attempts, blocked: false }
+    return { attempts: record.attempts, blocked: false }
 }
 
-export const resetAttempts = (clientId: string): void => {
-    attemptStore.delete(clientId)
-}
-
-export const cleanupExpiredBlocks = (): void => {
-    const now = Date.now()
-    for (const [key, value] of attemptStore.entries()) {
-        if (
-            (value.blockedUntil && now >= value.blockedUntil) ||
-            (now - value.lastAttempt > cleanup_duration)
-        ) {
-            attemptStore.delete(key)
-        }
-    }
+export const resetAttempts = async (clientId: string): Promise<void> => {
+    await RateLimitAttempt.deleteOne({ clientId })
 }

@@ -1,21 +1,21 @@
-import { Resend } from 'resend'
-
-const resend = new Resend(process.env.RESEND_API_KEY!)
+import transporter, { MAIL_FROM, SMTP_PASS, SMTP_USER } from '../../config/mailer'
 
 export default async function sendEmail(
     to: string,
     subject: string,
     html: string
 ) {
-    console.log('Sending email to:', to)
+    if (!SMTP_USER || !SMTP_PASS || !MAIL_FROM) {
+        throw new Error('SMTP credentials are not configured')
+    }
 
-    const data = await resend.emails.send({
-        from: 'bncc.in <no-reply@bncc.in>',
+    const info = await transporter.sendMail({
+        from: `"BNCC" <${MAIL_FROM}>`,
         to,
         subject,
         html,
     })
 
-    console.log('Resend response:', data)
-    return data
+    console.log(`[Mailer] Email sent to ${to} (messageId: ${info.messageId}, accepted: ${info.accepted.join(', ')})`)
+    return info
 }

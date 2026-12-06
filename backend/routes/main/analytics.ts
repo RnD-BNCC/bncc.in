@@ -1,36 +1,33 @@
 import express, { Request, Response } from 'express'
 import { Analytics } from '../../models/analytics'
 import { Link } from '../../models/link'
-import authMiddleware from '../../middleware/authMiddleware'
+import { requireAuthMiddleware } from '../../middleware/authMiddleware'
 import { getUserId, verifyLinkOwnership, getOrCreateAnalytics, transformAnalyticsData } from '../../utils/main/analytics'
 
 const router = express.Router()
 
 // analytics link
-router.get('/:linkId', authMiddleware, async (req: Request, res: Response) => {
+router.get('/:linkId', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
         const { linkId } = req.params
-
-        const userId = getUserId(req.user)
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' })
+        const userId = getUserId(req.user)!
 
         const link = await verifyLinkOwnership(linkId, userId)
-        if (!link) return res.status(404).json({ error: 'Link not found or unauthorized' })
+        if (!link) return res.status(404).json({ message: 'Link not found or unauthorized' })
 
         const analytics = await getOrCreateAnalytics(linkId)
         const analyticsData = transformAnalyticsData(analytics)
 
         return res.json({ analytics: analyticsData })
     } catch (error) {
-        return res.status(500).json({ error: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 })
 
 // analytics summary
-router.get('/summary/all', authMiddleware, async (req: Request, res: Response) => {
+router.get('/summary/all', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
-        const userId = getUserId(req.user)
-        if (!userId) return res.status(401).json({ error: 'Unauthorized' })
+        const userId = getUserId(req.user)!
 
         const links = await Link.find({ userId }).select('_id').lean()
         const linkIds = links.map(link => link._id)
@@ -58,7 +55,7 @@ router.get('/summary/all', authMiddleware, async (req: Request, res: Response) =
             }
         })
     } catch (error) {
-        return res.status(500).json({ error: 'Server error' })
+        return res.status(500).json({ message: 'Server error' })
     }
 })
 
