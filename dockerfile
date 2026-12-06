@@ -40,11 +40,6 @@ WORKDIR /app/backend
 RUN npm ci --omit=dev
 
 COPY --from=builder /app/backend/dist /app/backend/dist
-COPY --from=builder /app/backend/config /app/backend/config
-COPY --from=builder /app/backend/models /app/backend/models
-COPY --from=builder /app/backend/routes /app/backend/routes
-COPY --from=builder /app/backend/middleware /app/backend/middleware
-COPY --from=builder /app/backend/utils /app/backend/utils
 
 # ---- frontend runtime ----
 COPY frontend/package*.json /app/frontend/
