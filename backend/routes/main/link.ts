@@ -1,12 +1,12 @@
 import express, { Request, Response } from 'express'
 import { Link } from '../../models/link'
-import authMiddleware from '../../middleware/authMiddleware'
+import { optionalAuthMiddleware, requireAuthMiddleware } from '../../middleware/authMiddleware'
 import { formatDefaultName } from '../../utils/main/formatDefaultName'
 
 const router = express.Router()
 
 // create
-router.post('/', authMiddleware, async (req: Request, res: Response) => {
+router.post('/', optionalAuthMiddleware, async (req: Request, res: Response) => {
     const { title, originalUrl, customUrl, code, expirationDate, qr } = req.body
     const userId = (req as any).user ? (req as any).user.userId : null
 
@@ -48,7 +48,7 @@ router.post('/', authMiddleware, async (req: Request, res: Response) => {
 })
 
 // get all link by user
-router.get('/', authMiddleware, async (req: Request, res: Response) => {
+router.get('/', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user ? (req as any).user.userId : null
         if (!userId) return res.status(401).json({ error: 'Unauthorized' })
@@ -61,7 +61,7 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
 })
 
 // edit
-router.put('/:id', authMiddleware, async (req: Request, res: Response) => {
+router.put('/:id', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
         const { id } = req.params
         const { title, customUrl, originalUrl, code, expirationDate, qr } = req.body

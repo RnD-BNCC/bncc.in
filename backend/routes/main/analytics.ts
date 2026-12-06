@@ -1,13 +1,13 @@
 import express, { Request, Response } from 'express'
 import { Analytics } from '../../models/analytics'
 import { Link } from '../../models/link'
-import authMiddleware from '../../middleware/authMiddleware'
+import { requireAuthMiddleware } from '../../middleware/authMiddleware'
 import { getUserId, verifyLinkOwnership, getOrCreateAnalytics, transformAnalyticsData } from '../../utils/main/analytics'
 
 const router = express.Router()
 
 // analytics link
-router.get('/:linkId', authMiddleware, async (req: Request, res: Response) => {
+router.get('/:linkId', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
         const { linkId } = req.params
 
@@ -27,7 +27,7 @@ router.get('/:linkId', authMiddleware, async (req: Request, res: Response) => {
 })
 
 // analytics summary
-router.get('/summary/all', authMiddleware, async (req: Request, res: Response) => {
+router.get('/summary/all', requireAuthMiddleware, async (req: Request, res: Response) => {
     try {
         const userId = getUserId(req.user)
         if (!userId) return res.status(401).json({ error: 'Unauthorized' })

@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express'
 import { QR } from '../../models/qr'
-import authMiddleware from '../../middleware/authMiddleware'
+import { optionalAuthMiddleware, requireAuthMiddleware } from '../../middleware/authMiddleware'
 import { formatDefaulttitle } from '../../utils/main/formatDefaulttitle'
 
 interface AuthRequest extends Request {
@@ -10,7 +10,7 @@ interface AuthRequest extends Request {
 const router = Router()
 
 // create
-router.post('/', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/', optionalAuthMiddleware, async (req: AuthRequest, res: Response) => {
     const { title, originalUrl, qrColor, showLogo } = req.body
     const userId = req.user ? req.user.userId : null
 
@@ -43,7 +43,7 @@ router.post('/', authMiddleware, async (req: AuthRequest, res: Response) => {
 })
 
 // get all qr by user
-router.get('/', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.get('/', requireAuthMiddleware, async (req: AuthRequest, res: Response) => {
     try {
         const userId = req.user ? req.user.userId : null
         
@@ -58,7 +58,7 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response) => {
 })
 
 // edit
-router.put('/:id', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.put('/:id', requireAuthMiddleware, async (req: AuthRequest, res: Response) => {
     try {
         const { id } = req.params
         const { title, originalUrl, qrColor, showLogo } = req.body
